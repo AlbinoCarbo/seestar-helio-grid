@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software in your solar observations or publications, please cite it as below."
+title: "Seestar Helio Grid: Astrometric Heliographic Coordinate Grid and Sunspot Tracker"
+version: 1.0.0
+date-released: 2026-11-22
+license: MIT
+authors:
+  - family-names: "Carbognani"
+    given-names: "Albino"
+repository-code: "https://github.com/AlbinoCarbo/seestar-helio-grid"
+keywords:
+  - astronomy
+  - solar-physics
+  - astrometry
+  - sunspots
+  - seestar-s50
+  - carrington-coordinates
+  - butterfly-diagram
+  - python
