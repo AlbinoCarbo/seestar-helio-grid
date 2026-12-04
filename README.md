@@ -1,91 +1,97 @@
 # Seestar Helio Grid
 
-An interactive Python GUI tool for astrometric solar analysis, heliographic coordinate grid overlay (Stonyhurst/Carrington), and sunspot drift tracking, specifically designed for full-disk solar images captured with alt-azimuth smart telescopes such as the **ZWO Seestar S50 / S50 Pro**.
+[![Python 3.x](https://img.shields.io/badge/python-3.x-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/badge/release-v1.2.0-brightgreen.svg)](https://github.com/AlbinoCarbo/seestar-helio-grid/releases)
 
-## Overview
+An interactive Python GUI tool for **solar astrometry, heliographic grid projection (Stonyhurst/Carrington), de-projected sunspot area measurement (MSH), effective sunspot temperature estimation (Stefan-Boltzmann law), and solar activity tracking**, specifically designed for full-disk solar images captured with telescopes in an **alt-azimuth mount configuration** such as the **ZWO Seestar S50 / S50 Pro**.
 
-Alt-azimuth mounts introduce field rotation relative to the celestial meridian, while the Sun's rotation axis tilts seasonally relative to Earth's line of sight. **Seestar Helio Grid** computes the exact parallactic angle ($q$), solar axis position angle ($P$), heliographic latitude of disk center ($B_0$), and Carrington central meridian longitude ($L_0$) at the UTC epoch of observation to project a calibrated 3D heliographic grid onto 2D solar images.
-
-## Screenshots
-
-### Heliographic Grid Overlay & Sunspot Measurement
-![Seestar Helio Grid GUI](assets/gui_grid_preview.png)
-
-### Maunder Butterfly Diagram (Latitude Drift)
-![Maunder Butterfly Diagram](assets/butterfly_diagram_preview.png)
+---
 
 ## Key Features
 
-* **Sub-Pixel Solar Limb Detection:** Automatically masks out the bottom Seestar watermark banner and detects the true photospheric limb via radial intensity gradient analysis (immune to limb darkening) paired with an algebraic least-squares circle fit (Kasa's method) and iterative outlier rejection.
-* **Multi-Tier UTC Metadata Extraction:** Automatically retrieves the observation timestamp by scanning standard EXIF tags, the `ExifIFD` (`0x8769`) sub-block, raw/XMP header bytes, and filename patterns, falling back to manual UTC entry when metadata are stripped.
-* **Interactive View Zoom & Calibration:** Includes a 100%–300% framing zoom centered on the solar disk alongside fine-tuning sliders for grid radius ($R$) and center offsets ($\Delta X, \Delta Y$).
-* **Heliographic Grid & Cardinal Labels:** Highlights the solar Equator ($0^\circ$) and Central Meridian ($0^\circ$) in white, renders secondary latitude/longitude lines in cyan, and dynamically aligns cardinal markers (**N, S, E, W**) along the rotated solar axes.
-* **Direct Sunspot Astrometry & Historical Logging:** Clicking any sunspot computes its sequential ID (`#N`), heliographic latitude ($B$), and true Carrington longitude ($L$), automatically appending `(N, JD, Long_Carr, Lat)` to `macchie_solari_log.txt`.
-* **Maunder Butterfly Diagram Generator:** Built-in plotting tool (`Plot`) that visualizes sunspot latitude drift against Julian Date (with a synchronized top axis showing UTC calendar dates) and exports publication-ready figures (`PNG`, `JPG`, `PDF`).
+1. **Sub-Pixel Solar Limb Detection (`Kasa` Circle Fit):**
+   - Loads JPG/PNG images and automatically masks out the bottom watermark banner.
+   - Detects the solar limb using **radial intensity gradient profiles** (immune to limb darkening) followed by an algebraic least-squares circle fit (**Kasa's method**) with iterative outlier rejection.
+2. **Multi-Tier UTC Metadata Extraction:**
+   - Automatically extracts the observation timestamp from standard EXIF tags, `ExifIFD` (`0x8769`), raw/XMP header bytes, or the filename (`YYYYMMDD_HHMMSS`), falling back to current UTC time with manual override support.
+3. **Interactive Framing, Grid Calibration & Spot Threshold:**
+   - Includes a **Zoom View (Frame %)** slider (`100%–300%`) centered on the solar disk to facilitate sunspot inspection and pointing, fine-tuning sliders for grid radius (`R`) and translations (`dX`, `dY`), and a **Spot Threshold** slider (`0.50–0.95`, default `0.85`) to adjust segmentation sensitivity between umbra and penumbra.
+4. **3D Heliographic Grid & Cardinal Orientation:**
+   - Projects Stonyhurst/Carrington parallels and meridians onto the visible hemisphere, highlights the Equator (`0°`) and Central Meridian (`0°`) in white, draws secondary grid lines in cyan, and places `N`, `S`, `E`, `W` labels along the rotated axes.
+5. **Sunspot Coordinates, De-Projected Area (MSH), Effective Temperature & Logging:**
+   - Clicking a sunspot computes its sequential ID (`#N`), heliographic latitude (`B`), Carrington longitude (`L`), **de-projected true area in Millionths of Solar Hemisphere (MSH)**, and **mean effective temperature (in Kelvin)** calibrated against the quiet photosphere (`5777 K`), while overlaying the segmented spot contour.
+   - Appends each measurement (`N`, `JD`, `Long_Carr`, `Lat`, `Area_MSH`, `Temp_K`) to `Sunspot_log.txt` in the script folder (backward-compatible with legacy 4- and 5-column logs; a second click clears the visual overlays without modifying the log).
+6. **Butterfly Diagram, Total Area, Mean Temperature & High-Res Export:**
+   - The **Plot (Butterfly, Area & Temp)** window renders a synchronized three-panel figure over Julian Date (`JD`) with a top calendar axis in `UTC`:
+     1. **Maunder Butterfly Diagram:** Heliographic latitude vs. time.
+     2. **Total Sunspot Area (MSH):** Summed de-projected area per observation epoch.
+     3. **Mean Sunspot Temperature (K):** Area-weighted average temperature per observation epoch compared against the `5777 K` quiet photosphere reference.
+   - Exports both the processed solar image and the three-panel diagram at `300 dpi` (`PNG`, `JPG`, `PDF`).
+
+---
+
+## Astronomical, Geometric & Astrophysical Summary
+
+* **Solar Ephemerides & Alt-Azimuth Correction:** Uses `astropy` and `sunpy` to compute Julian Date (`JD`), solar axis position angle (`P`), disk-center heliographic latitude (`B0`), central meridian Carrington longitude (`L0`), and Carrington rotation number. For an alt-azimuth mount, the parallactic angle (`q`) is computed from Local Sidereal Time (`LST`), solar Hour Angle (`HA`), declination (`dec`), and observer latitude (`Lat`), giving a net grid roll of `q - P`.
+* **3D $\rightarrow$ 2D Orthographic Projection:** Unit-sphere grid points `(x0, y0, z0)` are rotated around `X` by `B0`, masked to the visible hemisphere (`z1 >= 0`), rotated in `XY` by `q - P`, scaled by `R` (in pixels), and shifted to `(cx, cy)`.
+* **2D $\rightarrow$ 3D Inverse Readout & True Area (MSH):** Clicking inside `r <= 1` reconstructs spherical depth $z_2 = \sqrt{1 - x_2^2 - y_2^2}$, applies the inverse rotations for `-(q - P)` and `-B0`, and derives latitude `B`, `CMD`, and Carrington longitude $L = (L_0 + \text{CMD}) \bmod 360^\circ$. Within a local ROI around the click, quiet-photosphere intensity is estimated from the 85th percentile (mitigating limb darkening), the spot is segmented via 8-connected flood-fill below `threshold * I_phot`, and foreshortening-corrected area is summed in **MSH**:
+  $$\text{Area (MSH)} = \frac{10^6}{2\pi R^2} \sum_{i \in \text{spot}} \frac{1}{\mu_i}, \qquad \mu_i = \max\left(0.1,\ \sqrt{1 - r_i^2}\right)$$
+* **Stefan-Boltzmann Effective Temperature Estimation:** Standard JPG images apply sRGB gamma compression ($\gamma \approx 2.2$). Pixel intensities are first linearized to estimate relative radiant flux:
+  $$E \propto \left(\frac{I}{255}\right)^{2.2}$$
+  Comparing the mean flux of the segmented sunspot ($\langle E_m \rangle$) against the surrounding quiet photosphere ($\langle E_f \rangle$) within the same local ROI, the software applies the blackbody Stefan-Boltzmann law ($E = \sigma T^4$) anchored to the solar photospheric temperature $T_f = 5777\text{ K}$:
+  $$T_m = 5777 \left(\frac{\langle E_m \rangle}{\langle E_f \rangle}\right)^{1/4}\text{ K}$$
+  *(Note: $T_m$ represents a spatially averaged effective temperature across umbra and penumbra in the optical continuum, providing an intuitive astrophysical and educational diagnostic of magnetic suppression of convection).*
+
+---
 
 ## Installation
 
-1. Clone this repository or download the source files:
-   ```bash
-   git clone [https://github.com/AlbinoCarbo/seestar-helio-grid.git](https://github.com/AlbinoCarbo/seestar-helio-grid.git)
-   cd seestar-helio-grid
-
-```
-
-2. Install the required dependencies:
 ```bash
+git clone https://github.com/AlbinoCarbo/seestar-helio-grid.git
+cd seestar-helio-grid
 pip install -r requirements.txt
-
 ```
 
+### Dependencies
+* Python 3.x
+* `numpy`, `matplotlib`, `pillow`, `astropy`, `sunpy` (`tkinter` is included in standard Python distributions on Windows/macOS)
 
-*(Note: `tkinter` is included with standard Python installations on Windows and macOS. On Linux/Debian-based systems, install it via `sudo apt-get install python3-tk` if missing.)*
+---
 
 ## Usage
 
 1. Run the application:
-```bash
-python seestar_solar_grid.py
+   ```bash
+   python seestar_solar_grid.py
+   ```
+2. Click **1. Upload JPG Image** (defaults to `examples/` if present) and verify/adjust **Date and Time (UTC)**, **Observer's Latitude**, **Observer Longitude**, and **Grid spacing (degrees)**.
+3. Click **2. Calculate and Draw Grid**, then refine **Zoom View (Frame %)**, **Zoom (Radius in pixels)**, **Horizontal/Vertical Translation**, and **Spot Threshold** as needed.
+4. Click on a sunspot to display `#N`, `Lat`, `Carr. Lon`, `Area (MSH)`, and `Temp (K)` along with its segmented contour and log the entry to `Sunspot_log.txt`; click again to clear the overlay.
+5. Click **Plot (Butterfly, Area & Temp)** to view the three synchronized activity panels, or **3. Save Image** to export the gridded solar frame.
 
-```
+### Optional Desktop Shortcut Icon
+An `.ico` icon file is included in `assets/` (e.g., `assets/seestar_helio_grid.ico`) so you can easily create a desktop shortcut pointing to `pythonw.exe seestar_solar_grid.py` without opening a console window.
 
+---
 
-2. **Load Image:** Select a solar `JPG` or `PNG` file taken in alt-azimuth mode. Verify or enter the **UTC** observation time and observer geographic coordinates (`Lat`, `Lon`).
-3. **Compute & Overlay Grid:** Generates the calibrated Stonyhurst/Carrington grid. Use the **Zoom View** and calibration sliders if minor optical adjustments are needed.
-4. **Measure Sunspots:** Click directly on any sunspot on the solar disk to display its heliographic coordinates and log the measurement automatically to `Sunspot_log.txt` (a second click clears the visual marker without deleting the saved record).
-5. **Analyze & Export:** Click **Plot (Butterfly Diagram)** to inspect and export the latitude drift diagram, or **3. Save Butterfly Diagram** to export the annotated solar disk.
-
-## Quick Test with Sample Data
-
-A sample solar image captured with a Seestar S50 Pro is included in the [`examples/`](examples/) directory (`examples/sample_sun_seestar.jpg`) so you can test the limb detection, grid calibration, and coordinate readout right away.
-
-## Output Data Format
-
-Measurements are saved automatically in tab-delimited format inside `Sunspot_log.txt` in the script's directory:
+## Repository Structure
 
 ```text
-# N	JD		Long_Carr(deg)	Lat(deg)
-1	2461365.97153	142.35		-14.20
-2	2461365.97153	138.90		-15.05
-
+seestar-helio-grid/
+├── seestar_solar_grid.py       # Main GUI application (v1.2)
+├── requirements.txt            # Python dependencies
+├── README.md                   # Project documentation
+├── LICENSE                     # MIT License
+├── CITATION.cff                # Citation metadata
+├── assets/                     # Screenshots, desktop icon (.ico), and figures
+└── examples/                   # Sample solar image(s)
 ```
 
-* **`N`**: Sequential sunspot measurement ID
-* **`JD`**: Geocentric Julian Date of the observation (UTC)
-* **`Long_Carr(deg)`**: True Carrington heliographic longitude ($0^\circ\text{–}360^\circ$)
-* **`Lat(deg)`**: Heliographic latitude ($-90^\circ$ South to $+90^\circ$ North)
+---
 
-## Astronomical & Geometric Algorithm
+## Citation & License
 
-1. **Solar Ephemerides:** Uses `astropy` and `sunpy` to compute geocentric solar coordinates, Julian Date (`JD`), position angle ($P$, measured eastward from Celestial North), disk-center latitude ($B_0$), central meridian longitude ($L_0$), and synodic Carrington rotation number.
-2. **Parallactic Angle Correction:** Computes Local Sidereal Time ($\text{LST}$) and solar Hour Angle ($\text{HA}$) from the observer's coordinates to derive the parallactic angle $q$ using Meeus's trigonometric formula. Total image roll angle relative to the sensor vertical is given by $q - P$.
-3. **3D → 2D Orthographic Projection:** Projects unit-sphere heliographic coordinates $(x_0, y_0, z_0)$ onto the 2D sensor plane via sequential rotation matrices ($B_0$ around the X-axis and $q - P$ in the XY plane), masking far-side points ($z_1 < 0$).
-4. **2D → 3D Inverse Readout:** Reconstructs unit-sphere depth $z_2 = \sqrt{1 - x_2^2 - y_2^2}$ upon mouse click, applies the inverse rotations $-(q - P)$ and $-B_0$, and derives heliographic latitude $B$, Central Meridian Distance ($\text{CMD}$), and true Carrington longitude:
+If you use this software in outreach, teaching, or observational notes, please cite it using [`CITATION.cff`](CITATION.cff).
 
-$$L = (L_0 + \text{CMD}) \bmod 360^\circ$$
-
-
-
-## License
-
-This project is licensed under the MIT License — see the LICENSE file for details.
+Released under the **MIT License** — see [`LICENSE`](LICENSE) for details.
