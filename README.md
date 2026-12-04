@@ -8,6 +8,16 @@ An interactive Python GUI tool for **solar astrometry, heliographic grid project
 
 ---
 
+## Screenshots
+
+### Heliographic Grid Overlay & Sunspot Measurement
+![Seestar Helio Grid GUI](assets/gui_grid_preview.png)
+
+### Maunder Butterfly Diagram (Latitude Drift)
+![Maunder Butterfly Diagram](assets/butterfly_diagram_preview.png)
+
+---
+
 ## Key Features
 
 1. **Sub-Pixel Solar Limb Detection (`Kasa` Circle Fit):**
